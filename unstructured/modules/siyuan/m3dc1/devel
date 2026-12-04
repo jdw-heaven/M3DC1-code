@@ -1,0 +1,95 @@
+#%Module1.0
+## 这是一个 Module 文件，用于配置 M3D-C1 的运行和编译环境
+
+## Required internal variables (内部必需变量)
+
+set             name            m3dc1
+set             version         1.16
+# 将代码的根目录设置为当前环境变量 M3DC1_CODE_DIR 的值
+set             root            $env(M3DC1_CODE_DIR)
+
+## List conflicting modules here (冲突的模块)
+# 声明与其他名为 m3dc1 的模块冲突，不能同时加载
+conflict $name
+
+## List prerequisite modules here (模块的元数据信息)
+
+set             fullname        M3D-C1
+set             externalurl     http://w3.pppl.gov/~nferraro/m3dc1.html
+set             description     "M3D-C1 is an extended-MHD code"
+
+## Required for "module help ..." (定义 module help 命令的输出)
+
+proc ModulesHelp { } {
+  global description externalurl
+  puts stderr "Description - $description"
+  puts stderr "Other Docs  - $externalurl"
+}
+
+## Required for "module display ..." and SWDB
+# 给模块添加一句话描述
+module-whatis                   "$description"
+
+## Software-specific settings exported to user environment
+## (软件特定的设置，导出到用户环境)
+## 以下是一系列依赖库的加载。逻辑是：如果当前环境没有加载指定的库，就执行 module load 加载它。
+
+# 加载 Intel 编译器 (版本 2021.4.0)
+if { ! [ is-loaded intel-oneapi-compilers/2021.4.0 ] } {
+   module load intel-oneapi-compilers/2021.4.0
+}
+
+# 加载 Intel MPI (消息传递接口)
+if { ! [ is-loaded intel-oneapi-mpi/2021.4.0 ] } {
+   module load intel-oneapi-mpi/2021.4.0
+}
+
+# 加载 FFTW (快速傅里叶变换库)
+if { ! [ is-loaded fftw/3.3.10-intel-2021.4.0 ] } {
+   module load fftw/3.3.10-intel-2021.4.0
+}
+
+# 加载 HDF5 (数据存储格式库)
+if { ! [ is-loaded hdf5/1.12.2-intel-2021.4.0 ] } {
+   module load hdf5/1.12.2-intel-2021.4.0
+}
+# 下面这个旧版本的 hdf5 被注释掉了
+#if { ! [ is-loaded hdf5/1.10.7-intel-2021.4.0 ] } {
+#   module load hdf5/1.10.7-intel-2021.4.0
+#}
+
+# 加载 GSL (GNU 科学计算库)
+if { ! [ is-loaded gsl/2.7.1-intel-2021.4.0 ] } {
+   module load gsl/2.7.1-intel-2021.4.0
+}
+
+# 加载 NetCDF-C 库 (依赖于 HDF5)
+if { ! [ is-loaded netcdf-c/4.8.1-intel-2021.4.0-hdf5 ] } {
+   module load netcdf-c/4.8.1-intel-2021.4.0-hdf5
+}
+
+# 加载 NetCDF-Fortran 库 (依赖于 NetCDF-C)
+if { ! [ is-loaded netcdf-fortran/4.5.3-intel-2021.4.0-hdf5 ] } {
+   module load netcdf-fortran/4.5.3-intel-2021.4.0-hdf5
+}
+
+# 加载 Intel MKL (数学核心库，用于矩阵运算等)
+if { ! [ is-loaded intel-oneapi-mkl/2021.4.0 ] } {
+   module load intel-oneapi-mkl/2021.4.0
+}
+
+## 设置环境变量
+# 设置版本号环境变量
+setenv          M3DC1_VERSION   $version
+# 设置代码根目录环境变量
+setenv          M3DC1_DIR       $root
+# 设置编译架构名称为 siyuan (这解释了为什么你之前编译生成的是 _siyuan 目录)
+setenv		      M3DC1_ARCH	   siyuan
+# 设置 MPI 运行命令为 mpirun
+setenv		      M3DC1_MPIRUN	   mpirun
+
+## 修改 PATH 环境变量 (将可执行文件目录添加到系统路径)
+# 将 $root/unstructured/_siyuan/bin 加入 PATH 最前面，这样系统能直接找到编译好的程序
+prepend-path    PATH             $root/unstructured/_siyuan/bin
+# 将 $root/unstructured/idl 加入 IDL_PATH 最前面，用于支持 IDL 数据分析脚本
+prepend-path    IDL_PATH         $root/unstructured/idl:<IDL_DEFAULT>
